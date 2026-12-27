@@ -5,9 +5,77 @@
 
     <meta charset="UTF-8">
     <title>the COOLEST audio visualizer</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body{
+            margin: 0;
+            min-height: 100vh;
+            background: #101014;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+
+        }
+
+
+        h1 { font-size: 2rem; }
+        span { 
+            background: linear-gradient(to right, red, orange, yellow, green, blue, purple);
+            -webkit-background-clip: text;
+            color: transparent;
+         }
+
+        main {
+            width: min(850px, 90%);
+            padding: 25px;
+            background: #1b1b23;
+            border: 1px solid #343440;
+            border-radius: 14px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 300px;
+            background: #111116;
+            border-radius: 8px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            align-items: center;
+        }
+
+        button, input {
+            padding: 10px;
+            border-radius: 7px;
+        }
+
+        button {
+            background: #412b85;
+            color: #111;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover { background: #371e9b; }
+
+        audio { width: 100%; margin-top: 15px; }
+    </style>
 </head>
 
 <body>
+
+    <h1>the <span>COOLEST</span> audio visualizer</h1>
+
     <input type="file" id="file" accept="audio/*">
     <audio id="audio" controls></audio>
     <canvas id="canvas" width="800" height="300"></canvas>
@@ -40,6 +108,8 @@
 
                 analyzer.fftSize = 2**13; 
 
+                
+
                 data = new Uint8Array(analyzer.frequencyBinCount); 
 
                 draw();
@@ -47,26 +117,39 @@
             audioCtx.resume();
     };
 
+        
         function draw() {
-        analyzer.getByteFrequencyData(data);
+            requestAnimationFrame(draw);
 
-        ctx.clearRect(0, 0, canvas.width, canvas.height); 
+            analyzer.getByteFrequencyData(data);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        const barWidth = canvas.width / data.length; 
+            const barCount = 100;
+            const gap = 3;
 
-        for (let i = 0; i < data.length; i++) { 
-            const height = data[i];
 
-            ctx.fillStyle = `hsl(${i / data.length * 3602222 + 5}, 100%, 60%)`;
-            ctx.fillRect(
-                i * barWidth,
-                canvas.height - height,
-                barWidth - 1,
-                height
-            ); 
+            const barWidth = (canvas.width - gap * barCount) / barCount;
+
+            for (let i = 0; i < barCount; i++) {
+                const index = Math.floor(i * data.length / barCount);
+
+
+                const value = data[index] / 255;
+                const height = value * canvas.height;
+
+                const x = i * (barWidth + gap);
+                const y = canvas.height - height;
+
+                const gradient = ctx.createLinearGradient(0, y, 0, canvas.height);
+                gradient.addColorStop(1, "#7c3aed");
+
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.roundRect(x, y, barWidth, height, 5);
+                ctx.fill();
+            }
         }
-        requestAnimationFrame(draw);
-    }
+
 
     </script>
 </body>
