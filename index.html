@@ -104,7 +104,7 @@
 
             audioCtx = new AudioContext();
             analyzer = audioCtx.createAnalyser();
-            analyzer.fftSize = 2**13;
+            analyzer.fftSize = 2**9;
 
             audioSource = audioCtx.createMediaElementSource(audio);
             audioSource.connect(audioCtx.destination);
