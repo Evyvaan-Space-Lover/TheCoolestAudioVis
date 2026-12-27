@@ -60,7 +60,7 @@
         }
 
         button {
-            background: #412b85;
+            background: #9FE2BF;
             color: #111;
             border: none;
             cursor: pointer;
@@ -75,6 +75,9 @@
 <body>
 
     <h1>the <span>COOLEST</span> audio visualizer</h1>
+
+    <button id="mic">click to use ur microphone</button>
+
 
     <input type="file" id="file" accept="audio/*">
     <audio id="audio" controls></audio>
@@ -92,29 +95,67 @@
             audio.src = URL.createObjectURL(file.files[0]);
         }
 
-        let audioCtx;
-        let analyzer;
+        let audioCtx
+        let analyzer
         let data;
-        
+        let audioSource
+        let micSource
+        let micStream;
+        let usingMic = false;
+
+        function setupAudio() {
+            if (audioCtx) return;
+
+            audioCtx = new AudioContext();
+            analyzer = audioCtx.createAnalyser();
+            analyzer.fftSize = 2**13;
+
+            audioSource = audioCtx.createMediaElementSource(audio);
+            audioSource.connect(audioCtx.destination);
+            audioSource.connect(analyzer);
+
+            data = new Uint8Array(analyzer.frequencyBinCount);
+            draw();
+        }
+
         audio.onplay = () => {
-            if (!audioCtx) {
-                audioCtx = new AudioContext(); 
-
-                const source = audioCtx.createMediaElementSource(audio);
-                analyzer = audioCtx.createAnalyser();
-
-                source.connect(analyzer); 
-                analyzer.connect(audioCtx.destination); 
-
-                analyzer.fftSize = 2**13; 
-
-                
-
-                data = new Uint8Array(analyzer.frequencyBinCount); 
-
-                draw();
-            }
+            setupAudio();
             audioCtx.resume();
+        };
+        
+        document.getElementById('mic').onclick = async () => {
+        setupAudio();
+        await audioCtx.resume();
+
+        if (!usingMic) {
+            try {
+                audio.pause();
+                audioSource.disconnect();
+
+                micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: true
+                });
+
+                micSource = audioCtx.createMediaStreamSource(micStream);
+                micSource.connect(analyzer);
+
+                usingMic = true;
+                document.getElementById('mic').textContent = 'Use music';
+            } catch (err) {
+                console.log(err);
+                audioSource.connect(analyzer);
+                alert('Could not access microphone!');
+            }
+        } else {
+            micSource.disconnect();
+            micStream.getTracks().forEach(track => track.stop());
+
+            audioSource.connect(analyzer);
+            usingMic = false;
+
+            document.getElementById('mic').textContent = 'Use microphone';
+            audio.play();
+        }
     };
 
         
@@ -125,7 +166,7 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             const barCount = 100;
-            const gap = 3;
+            const gap = 0.5;
 
 
             const barWidth = (canvas.width - gap * barCount) / barCount;
@@ -141,7 +182,7 @@
                 const y = canvas.height - height;
 
                 const gradient = ctx.createLinearGradient(0, y, 0, canvas.height);
-                gradient.addColorStop(1, "#7c3aed");
+                gradient.addColorStop(1, "#93E9BE");
 
                 ctx.fillStyle = gradient;
                 ctx.beginPath();
