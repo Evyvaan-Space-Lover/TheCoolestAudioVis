@@ -2,14 +2,13 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <title>the COOLEST audio visualizer</title>
 
     <style>
         * { box-sizing: border-box; }
 
-        body{
+        body {
             margin: 0;
             min-height: 100vh;
             background: #101014;
@@ -20,16 +19,15 @@
             align-items: center;
             justify-content: center;
             gap: 25px;
-
         }
 
-
         h1 { font-size: 2rem; }
-        span { 
+
+        span {
             background: linear-gradient(to right, red, orange, yellow, green, blue, purple);
             -webkit-background-clip: text;
             color: transparent;
-         }
+        }
 
         main {
             width: min(850px, 90%);
@@ -78,7 +76,6 @@
 
     <button id="mic">click to use ur microphone</button>
 
-
     <input type="file" id="file" accept="audio/*">
     <audio id="audio" controls></audio>
     <canvas id="canvas" width="800" height="300"></canvas>
@@ -91,15 +88,14 @@
 
         file.onchange = () => {
             if (!file.files.length) return;
-
             audio.src = URL.createObjectURL(file.files[0]);
-        }
+        };
 
-        let audioCtx
-        let analyzer
+        let audioCtx;
+        let analyzer;
         let data;
-        let audioSource
-        let micSource
+        let audioSource;
+        let micSource;
         let micStream;
         let usingMic = false;
 
@@ -122,43 +118,50 @@
             setupAudio();
             audioCtx.resume();
         };
-        
+
         document.getElementById('mic').onclick = async () => {
-        setupAudio();
-        await audioCtx.resume();
+            setupAudio();
+            await audioCtx.resume();
 
-        if (!usingMic) {
-            try {
-                audio.pause();
-                audioSource.disconnect();
+            if (!usingMic) {
+                try {
+                    audio.pause();
+                    audioSource.disconnect();
 
-                micStream = await navigator.mediaDevices.getUserMedia({
-                    audio: true
-                });
+                    micStream = await navigator.mediaDevices.getUserMedia({
+                        audio: true
+                    });
 
-                micSource = audioCtx.createMediaStreamSource(micStream);
-                micSource.connect(analyzer);
+                    micSource = audioCtx.createMediaStreamSource(micStream);
+                    micSource.connect(analyzer);
 
-                usingMic = true;
-                document.getElementById('mic').textContent = 'Use music';
-            } catch (err) {
-                console.log(err);
+                    usingMic = true;
+                    document.getElementById('mic').textContent = 'Use music';
+
+                } catch (err) {
+                    console.log(err);
+
+                    audioSource.connect(analyzer);
+                    audioSource.connect(audioCtx.destination);
+
+                    document.getElementById('mic').textContent = 'click to use ur microphone';
+                    alert('Could not access microphone!');
+                }
+
+            } else {
+                micSource.disconnect();
+                micStream.getTracks().forEach(track => track.stop());
+
                 audioSource.connect(analyzer);
-                alert('Could not access microphone!');
+                audioSource.connect(audioCtx.destination);
+
+                usingMic = false;
+
+                document.getElementById('mic').textContent = 'click to use ur microphone';
+                audio.play();
             }
-        } else {
-            micSource.disconnect();
-            micStream.getTracks().forEach(track => track.stop());
+        };
 
-            audioSource.connect(analyzer);
-            usingMic = false;
-
-            document.getElementById('mic').textContent = 'Use microphone';
-            audio.play();
-        }
-    };
-
-        
         function draw() {
             requestAnimationFrame(draw);
 
@@ -167,13 +170,10 @@
 
             const barCount = 100;
             const gap = 0.5;
-
-
             const barWidth = (canvas.width - gap * barCount) / barCount;
 
             for (let i = 0; i < barCount; i++) {
                 const index = Math.floor(i * data.length / barCount);
-
 
                 const value = data[index] / 255;
                 const height = value * canvas.height;
@@ -190,8 +190,7 @@
                 ctx.fill();
             }
         }
-
-
     </script>
+
 </body>
 </html>
